@@ -78,7 +78,7 @@ let player = {
   speed: 5,
   isInvincible: false, // Invincibility State
   atk: 5,
-  level: 1,
+  lvl: 1,
   dmgBoost: 1.0,
   healBoost: 1.0,
   xDirection: 1,
@@ -91,6 +91,16 @@ let player = {
   mpPerLvl: 1,
   expPerLvl: 5,
   atkPerLvl: 2,
+};
+
+// Boss Object
+let boss = {
+  lvl: 1,
+  hp: 100,
+  atk: 10,
+  atkPerLvl: 5,
+  hpPerLvl: 100,
+  attacks: [],
 };
 
 // Restart Button
