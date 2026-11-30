@@ -114,6 +114,22 @@ let restart = {
   color: "#FFFFFF",
 };
 
+// Player Attacks & Abilities
+
+let bulletTracker = []; // This will hold and cycle through the projectiles of the player
+let currentBullet = 0;
+
+let basicAttack = {
+  base: 1,
+  scaling: 0.2,
+  cd: 0.5,
+  cost: 0,
+  x: 0,
+  y: 0,
+  h: 5,
+  w: 5,
+};
+
 /**
  * Create the canvas
  */
