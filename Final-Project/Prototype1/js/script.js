@@ -6,6 +6,7 @@
  *
  */
 
+//#region Global Variables
 // Canvas Size
 let maxX = 1000;
 let maxY = 1000;
@@ -33,6 +34,9 @@ let ballAttacks = []; // Array of balls for the ball attack
 let baseLineSize = 2; // the base size of a line indicator
 let growLineSize = 30; // The size that the lines grow to during the attack
 
+//#endregion
+
+//#region UI Objects
 // UI Header
 let header = {
   x: maxX / 2,
@@ -71,6 +75,20 @@ let gameStateText = {
   lose: "You Lose!",
 };
 
+// Restart Button
+let restart = {
+  x: maxX / 2,
+  y: maxY / 2 + 100,
+  size: 32,
+  height: 100,
+  width: 300,
+  text: "Play Again",
+  color: "#FFFFFF",
+};
+
+//#endregion
+
+//#region Characters Object
 // Player Object
 let player = {
   pos: undefined, // Apparently we need to use vectors to easily snapshot the player's position
@@ -103,31 +121,33 @@ let boss = {
   attacks: [],
 };
 
-// Restart Button
-let restart = {
-  x: maxX / 2,
-  y: maxY / 2 + 100,
-  size: 32,
-  height: 100,
-  width: 300,
-  text: "Play Again",
-  color: "#FFFFFF",
-};
+//#endregion
 
-// Player Attacks & Abilities
-
+//#region Basic Attack
 let bulletTracker = []; // This will hold and cycle through the projectiles of the player
 let currentBullet = 0;
-
 let basicAttack = {
   base: 1,
   scaling: 0.2,
   cd: 0.5,
   cost: 0,
-  x: 0,
+  x: 0, // We will spawn it in at the players position
   y: 0,
   h: 5,
   w: 5,
+};
+//#endregion
+
+//#region Basic Heal
+let basicHeal = {
+  base: 5,
+  scaling: 0.2,
+  cd: 0.25,
+  cost: 0,
+  x: 0, // We will set it to be at the mouse cursor
+  y: 0,
+  h: 10,
+  w: 10,
 };
 
 /**
