@@ -123,32 +123,55 @@ let boss = {
 
 //#endregion
 
-//#region Basic Attack
+//#region Character Spells
+
+// The basic attack will automatically shoot projectiles towards the top of the screen (into the enemy)
 let bulletTracker = []; // This will hold and cycle through the projectiles of the player
 let currentBullet = 0;
 let basicAttack = {
   base: 1,
   scaling: 0.2,
-  cd: 0.5,
+  cd: 0,
   cost: 0,
   x: 0, // We will spawn it in at the players position
   y: 0,
   h: 5,
   w: 5,
+  speed: 2,
+  interval: 0.5,
 };
-//#endregion
 
-//#region Basic Heal
+// This will heal the player by a small amount when the mouse is pressed over them.
 let basicHeal = {
   base: 5,
   scaling: 0.2,
-  cd: 0.25,
+  cd: 0,
   cost: 0,
   x: 0, // We will set it to be at the mouse cursor
   y: 0,
   h: 10,
   w: 10,
+  speed: 0,
+  interval: 0.25,
 };
+
+// This ability will deploy a wall at the mouse position which will heal the player when they walk into it
+let wallsDeployed = []; // Max 5 walls
+let currentWall = 0;
+let wallAbility = {
+  base: 10,
+  scaling: 2,
+  cd: 1,
+  cost: 2,
+  x: 0, // This will be placed at the mouse position
+  y: 0,
+  h: 10,
+  w: 30,
+  speed: 0,
+  interval: 1,
+};
+
+//#endregion
 
 /**
  * Create the canvas
