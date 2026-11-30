@@ -139,6 +139,7 @@ let basicAttack = {
   w: 5,
   speed: 2,
   interval: 0.5,
+  enabled: true,
 };
 
 // This will heal the player by a small amount when the mouse is pressed over them.
@@ -153,6 +154,7 @@ let basicHeal = {
   w: 10,
   speed: 0,
   interval: 0.25,
+  enabled: true,
 };
 
 // This ability will deploy a wall at the mouse position which will heal the player when they walk into it
@@ -168,11 +170,12 @@ let wallAbility = {
   h: 10,
   w: 30,
   speed: 0,
-  interval: 1,
+  interval: 1, // This is the internal cooldown of the wall, aka, if the player
+  enabled: false,
 };
 
 // This ability will send a projectile from one of the border of the screen. If it touches the player, heals them
-let syringeTracker = []; // This will hold and cycle through the projectiles of the player
+let syringeTracker = []; // This will hold and cycle through the projectiles of the player (max 10)
 let currentSyringe = 0;
 let syringeToss = {
   base: 20,
@@ -185,6 +188,22 @@ let syringeToss = {
   w: 10,
   speed: 3,
   interval: 0,
+  enabled: false,
+};
+
+// This ability deploys a field that reduces the amount of damage received when the player is inside it
+let barrierField = {
+  base: 0.5, // Reduces the damage received by half
+  scaling: 5, // Increase the height and width of the area
+  cd: 3,
+  cost: 5,
+  x: 0, // We will spawn it at the player's position
+  y: 0,
+  h: 50,
+  w: 50,
+  speed: 0,
+  interval: 0,
+  enabled: false,
 };
 
 //#endregion
