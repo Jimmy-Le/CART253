@@ -171,6 +171,22 @@ let wallAbility = {
   interval: 1,
 };
 
+// This ability will send a projectile from one of the border of the screen. If it touches the player, heals them
+let syringeTracker = []; // This will hold and cycle through the projectiles of the player
+let currentSyringe = 0;
+let syringeToss = {
+  base: 20,
+  scaling: 2,
+  cd: 0.5,
+  cost: 0,
+  x: 0, // We will spawn it in at the x mouse position
+  y: -100, // We will spawn from the headers (flip based on mouse scroll up or down)
+  h: 10,
+  w: 10,
+  speed: 3,
+  interval: 0,
+};
+
 //#endregion
 
 /**
