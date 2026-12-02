@@ -101,7 +101,9 @@ let player = {
   healBoost: 1.0,
   xDirection: 1,
   yDirection: 0,
+  maxHP: 100,
   hp: 100,
+  maxMP: 5,
   mp: 5,
   exp: 0,
   expToNextLevel: 20,
@@ -274,8 +276,8 @@ function draw() {
 
   // If the game is not over, draw the lines from the line attack
   if (!isGameOver) {
-    drawLineAttack();
-    drawBallAttack();
+    // drawLineAttack();
+    // drawBallAttack();
   }
 
   // Draw out the UI
@@ -312,7 +314,7 @@ function movePlayer() {
   player.pos.y = constrain(
     player.pos.y,
     0 + player.size / 2 + header.height,
-    maxY - player.size / 2,
+    maxY - player.size / 2 - bottomHeader.height,
   );
 }
 
@@ -572,6 +574,8 @@ function drawHeader() {
     image(heartImages[0], 50 + i * increment, 50, 50, 50);
   }
 
+  drawResources();
+
   // Timer Text
   push();
   fill(timerText.color);
@@ -606,6 +610,35 @@ function drawHeader() {
     text(restart.text, restart.x, restart.y);
     pop();
   }
+}
+
+function drawResources() {
+  // Box
+  push();
+  fill("#000000");
+  stroke("#ffffff");
+  rect(145, maxY - 75, 250, 130);
+  pop();
+
+  push();
+  fill(restart.color);
+  textAlign(LEFT);
+  textSize(20);
+  text("HP: ", 30, maxY - 100);
+  text("MP: ", 30, maxY - 70);
+  text("EXP: ", 30, maxY - 40);
+  pop();
+
+  push();
+  fill("#f03d3d");
+  textAlign(RIGHT);
+  textSize(20);
+  text(player.hp + " / " + player.maxHP, 250, maxY - 100);
+  fill("#5353aa");
+  text(player.mp + " / " + player.maxMP, 250, maxY - 70);
+  fill("#f5f573");
+  text(player.exp + " / " + player.expToNextLevel, 250, maxY - 40);
+  pop();
 }
 
 /***
