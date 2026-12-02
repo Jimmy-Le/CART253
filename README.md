@@ -8,6 +8,7 @@ This website is used to display the projects made in the CART 253 class
 
 1. [This Webpage](./README.md)
 2. [Journal](./journal.md)
+3. [Final Presentation](https://docs.google.com/presentation/d/1DqIam7M2fvVCEEQAy5E5pyJ7BP66NU8Z_fTuv5ksA2U/edit?usp=sharing)
 
 
 ## Challenges
