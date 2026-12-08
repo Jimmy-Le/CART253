@@ -13,9 +13,11 @@ let maxY = 1000;
 
 // Images
 let lives = 3;
-let heartImages = []; // Array of the different heart images
+let playerSprites = []; // Array of the different heart images
 let skillIcons = []; // Array of skill icons
 let controlIcons = []; // Array of control button icons (mouse, space, R)
+let knifeSprite = undefined;
+let syringeSprite = undefined;
 
 // Time
 let timer = 60; // Time being kept track of
@@ -96,7 +98,9 @@ let restart = {
 // Player Object
 let player = {
   pos: undefined, // Apparently we need to use vectors to easily snapshot the player's position
-  size: 32,
+  h: 75,
+  w: 45,
+  size: 50,
   speed: 5,
   isInvincible: false, // Invincibility State
   atk: 5,
@@ -141,8 +145,8 @@ let basicAttack = {
   cost: 0,
   x: 0, // We will spawn it in at the players position
   y: 0,
-  h: 5,
-  w: 5,
+  h: 30,
+  w: 30,
   speed: 2,
   interval: 0.5,
   enabled: true,
@@ -222,6 +226,7 @@ let abilityList = [basicHeal, syringeToss, wallAbility, barrierField];
 
 //#endregion
 
+//#region Base P5js
 /**
  * Create the canvas
  */
@@ -240,8 +245,11 @@ async function setup() {
   textFont("Silkscreen");
 
   // Setup the sprites
-  let heartPic = await loadImage("assets/images/Heart_0.png");
-  let heartPic2 = await loadImage("assets/images/Heart_1.png");
+  let bunnyAnim = await loadImage("assets/images/Bunny_Anim.gif");
+  let bunnyAnim2 = await loadImage("assets/images/Bunny_Anim_2.gif");
+  knifeSprite = await loadImage("assets/images/Knife.gif");
+  syringeSprite = await loadImage("assets/images/Projectile.gif");
+
   let skillIcon1 = await loadImage("assets/images/Icon_Heal.png");
   let skillIcon2 = await loadImage("assets/images/Icon_Shoot.png");
   let skillIcon3 = await loadImage("assets/images/Icon_Wall.png");
@@ -254,9 +262,9 @@ async function setup() {
   let rIcon = await loadImage("assets/images/Icon_R.png");
 
   // Store the sprites into arrays
-  heartImages.push(heartPic);
-  heartImages.push(heartPic2);
-  currentSprite = heartImages[0];
+  playerSprites.push(bunnyAnim);
+  playerSprites.push(bunnyAnim2);
+  currentSprite = playerSprites[0];
 
   // All the big skill icons
   skillIcons.push(skillIcon1);
@@ -296,7 +304,7 @@ function draw() {
   }
 
   // Draw the player
-  image(currentSprite, player.pos.x, player.pos.y, player.size, player.size);
+  image(currentSprite, player.pos.x, player.pos.y, player.w, player.h);
 
   // Move the player
   movePlayer();
@@ -322,6 +330,8 @@ function draw() {
   drawHeader();
 }
 
+//#endregion
+
 // ---------------------------------------------- Player Functions -------------------------------------
 
 /***
@@ -344,15 +354,11 @@ function movePlayer() {
   }
 
   // Constrain the player movements to inside the canvas and under the UI Header
-  player.pos.x = constrain(
-    player.pos.x,
-    0 + player.size / 2,
-    maxX - player.size / 2,
-  ); // Constrain the player to the canvas
+  player.pos.x = constrain(player.pos.x, 0 + player.w / 2, maxX - player.w / 2); // Constrain the player to the canvas
   player.pos.y = constrain(
     player.pos.y,
-    0 + player.size / 2 + header.height,
-    maxY - player.size / 2 - bottomHeader.height,
+    0 + player.h / 2 + header.height,
+    maxY - player.h / 2 - bottomHeader.height,
   );
 }
 
@@ -367,7 +373,7 @@ function takeDamage(damage = 1) {
     player.isInvincible = true; // Set the player to invincible
     lives -= damage;
 
-    currentSprite = heartImages[1]; // Set the player sprite to the yellow heart
+    currentSprite = playerSprites[1]; // Set the player sprite to the yellow heart
 
     // If the player runs out of lives, set the isGameOver flag to true and immediately return
     if (lives <= 0) {
@@ -378,7 +384,7 @@ function takeDamage(damage = 1) {
     // After a certain amount of time, the player will no longer be invincible and set its sprite back to the red heart
     setTimeout(() => {
       player.isInvincible = false;
-      currentSprite = heartImages[0];
+      currentSprite = playerSprites[0];
     }, 1500);
   }
 }
@@ -743,10 +749,13 @@ function restartGame() {
   startTime = millis();
   lastTriggerSecond = -1;
 
+  // Reset Game state
+  isGameOver = false;
+
   // Reset Player stats
   lives = 3;
   player.isInvincible = false;
-  player.currentSprite = heartImages[0];
+  player.currentSprite = playerSprites[0];
 
   // Reset Game state
   isGameOver = false;
