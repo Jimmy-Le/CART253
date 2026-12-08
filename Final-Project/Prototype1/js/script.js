@@ -143,6 +143,7 @@ let basicAttack = {
   speed: 2,
   interval: 0.5,
   enabled: true,
+  maxInstance: 10,
 };
 
 // This will heal the player by a small amount when the mouse is pressed over them.
@@ -158,6 +159,7 @@ let basicHeal = {
   speed: 0,
   interval: 0.25,
   enabled: true,
+  maxInstance: -1,
 };
 
 // This ability will deploy a wall at the mouse position which will heal the player when they walk into it
@@ -175,6 +177,7 @@ let wallAbility = {
   speed: 0,
   interval: 1, // This is the internal cooldown of the wall, aka, if the player
   enabled: false,
+  maxInstance: 5,
 };
 
 // This ability will send a projectile from one of the border of the screen. If it touches the player, heals them
@@ -192,6 +195,7 @@ let syringeToss = {
   speed: 3,
   interval: 0,
   enabled: false,
+  maxInstance: 10,
 };
 
 // This ability deploys a field that reduces the amount of damage received when the player is inside it
@@ -207,7 +211,11 @@ let barrierField = {
   speed: 0,
   interval: 0,
   enabled: false,
+  maxInstance: 1,
 };
+
+// Array of all abilities (for easy looping)
+let abilityList = [basicHeal, syringeToss, wallAbility, barrierField];
 
 //#endregion
 
@@ -596,6 +604,7 @@ function drawHeader() {
   pop();
 
   drawResources();
+  drawIcons();
 
   // Timer Text
   push();
@@ -633,6 +642,38 @@ function drawHeader() {
   }
 }
 
+function drawIcons() {
+  skillIcons.forEach((element, index) => {
+    image(element, maxX / 2 - 100 + 75 * index, maxY - 75, 50, 50);
+  });
+  controlIcons.forEach((element, index) => {
+    image(element, maxX / 2 - 100 + 75 * index, maxY - 25, 50, 25);
+  });
+
+  // Label for skills
+
+  abilityList.forEach((currentAbility, index) => {
+    push();
+    fill("#5353aa");
+    text("MP: " + currentAbility.cost, maxX / 2 - 100 + 75 * index, maxY - 110);
+    pop();
+
+    if (currentAbility.maxInstance > 0) {
+      push();
+      fill("#ffffff");
+      text(
+        "Max: " + currentAbility.maxInstance,
+        maxX / 2 - 100 + 75 * index,
+        maxY - 125,
+      );
+      pop();
+    }
+  });
+}
+
+/***
+ * This function will draw out the player's resources on screen
+ */
 function drawResources() {
   // Box
   push();
@@ -641,6 +682,7 @@ function drawResources() {
   rect(145, maxY - 75, 250, 130);
   pop();
 
+  // Labels
   push();
   fill(restart.color);
   textAlign(LEFT);
@@ -650,6 +692,7 @@ function drawResources() {
   text("EXP: ", 30, maxY - 40);
   pop();
 
+  // Values
   push();
   fill("#f03d3d");
   textAlign(RIGHT);
