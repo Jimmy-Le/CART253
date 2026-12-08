@@ -22,7 +22,7 @@ let syringeSprite = undefined;
 // Time
 let timer = 60; // Time being kept track of
 let startTime; // Initial time, used to subtract from the timer
-let timeLimit = 60; // 120 seconds, the inital time to survive
+let timeLimit = 3; // 120 seconds, the inital time to survive
 let lastTriggerSecond = -1; // The time to keep track of so that the functions don't trigger multiple time within a single second
 
 // Game States
@@ -147,10 +147,13 @@ let basicAttack = {
   y: 0,
   h: 30,
   w: 30,
-  speed: 2,
-  interval: 0.5,
-  enabled: true,
+  speed: 4,
+  interval: 500,
+  enabled: false,
   maxInstance: 10,
+  internalTime: 0,
+  dirX: 0,
+  dirY: -1,
 };
 
 // This will heal the player by a small amount when the mouse is pressed over them.
@@ -167,6 +170,9 @@ let basicHeal = {
   interval: 0.25,
   enabled: true,
   maxInstance: -1,
+  internalTime: 0,
+  dirX: 0,
+  dirY: 0,
 };
 
 // This ability will deploy a wall at the mouse position which will heal the player when they walk into it
@@ -185,6 +191,9 @@ let wallAbility = {
   interval: 1, // This is the internal cooldown of the wall, aka, if the player
   enabled: false,
   maxInstance: 5,
+  internalTime: 0,
+  dirX: 0,
+  dirY: 0,
 };
 
 // This ability will send a projectile from one of the border of the screen. If it touches the player, heals them
@@ -203,6 +212,9 @@ let syringeToss = {
   interval: 0,
   enabled: false,
   maxInstance: 10,
+  internalTime: 0,
+  dirX: 0,
+  dirY: -1,
 };
 
 // This ability deploys a field that reduces the amount of damage received when the player is inside it
@@ -219,6 +231,9 @@ let barrierField = {
   interval: 0,
   enabled: false,
   maxInstance: 1,
+  internalTime: 0,
+  dirX: 0,
+  dirY: 0,
 };
 
 // Array of all abilities (for easy looping)
@@ -284,7 +299,7 @@ async function setup() {
   player.pos = createVector(maxX / 2, maxY / 2);
 
   // Setup the abilities
-
+  setupAbilities();
   // Setup the attack patterns
   setupLines();
   setupBalls();
@@ -326,6 +341,7 @@ function draw() {
   if (!isGameOver) {
     // drawLineAttack();
     // drawBallAttack();
+    shootBasicAttack();
   }
 
   // Draw out the UI
@@ -398,12 +414,43 @@ function takeDamage(damage = 1) {
  * This function will setup the abilities of the player
  */
 function setupAbilities() {
-  populateAbilityArray(basicAttack, bulletTracker);
   populateAbilityArray(syringeToss, syringeTracker);
   populateAbilityArray(wallAbility, wallsDeployed);
 }
 
+function dealDamage(attack) {
+  let damage = (attack.base + player.atk * attack.scaling) * player.dmgBoost;
+  boss.hp -= damage;
+
+  if (boss.hp <= 0) {
+    isGameOver = true;
+  }
+}
+
+function shootBasicAttack() {
+  if (millis() - basicAttack.internalTime > basicAttack.interval) {
+    let newBullet = { ...basicAttack, x: player.pos.x, y: player.pos.y };
+    bulletTracker.push(newBullet);
+    basicAttack.internalTime = millis();
+  }
+  console.log(bulletTracker);
+  for (let i = bulletTracker.length - 1; i >= 0; i--) {
+    let bullet = bulletTracker[i];
+
+    bullet.y += bullet.speed * bullet.dirY;
+
+    image(knifeSprite, bullet.x, bullet.y, bullet.w, bullet.h);
+
+    if (bullet.y < header.y) {
+      dealDamage(bullet);
+      bulletTracker.splice(i, 1);
+    }
+  }
+}
+
 //#endregion
+
+//#region Boss Attacks
 // ---------------------------------- Line Attack --------------------------------
 
 /***
@@ -430,8 +477,6 @@ function setupLines() {
     lineAttacks.push(newLine); // Push each new line into the lineAttacks Array
   }
 }
-
-function shootBasicAttack() {}
 
 /***
  * This function snapshots the players current position and stores them in the lines.
@@ -584,37 +629,9 @@ function drawBallAttack() {
   }
 }
 
-// ------------------------------ Helper Functions ----------------------------
+//#endregion
 
-/***
- * This function checks if an object (with a width and height) intersects with a player
- */
-function checkCollision(object) {
-  const nearestX = constrain(
-    player.pos.x,
-    object.x - object.width / 2,
-    object.x + object.width / 2,
-  ); // finds the side of the object that is closest to the player (left or right)
-  const nearestY = constrain(
-    player.pos.y,
-    object.y - object.height / 2,
-    object.y + object.height / 2,
-  ); // finds the side of the object that is closest to the player (top or bottom)
-
-  return (
-    dist(player.pos.x, player.pos.y, nearestX, nearestY) <= player.size / 2
-  ); // Returns whether the distance between the player and the closests points of the object is within the player's "body"
-}
-
-/***
- * This function deals damage to the player when an attack collides with them
- */
-function triggerAttackCollision(attack) {
-  if (checkCollision(attack)) {
-    takeDamage(); // Take damage if the player is not invincible
-  }
-}
-
+//#region UI
 // ---------------------------------------------- UI -----------------------------------
 
 /***
@@ -740,6 +757,9 @@ function drawResources() {
   pop();
 }
 
+//#endregion
+
+//#region Other Actions
 /***
  * This function is one of the event handlers that is called when the mouse is pressed.
  * If the mouse is pressed and the mouse is over the reset or toggle button, do the appropriate action
@@ -774,11 +794,43 @@ function restartGame() {
   player.isInvincible = false;
   player.currentSprite = playerSprites[0];
 
+  // Reset ability
+  bulletTracker = [];
+
   // Reset Game state
   isGameOver = false;
 }
 
 //#region Helper Functions
+
+/***
+ * This function checks if an object (with a width and height) intersects with a player
+ */
+function checkCollision(object) {
+  const nearestX = constrain(
+    player.pos.x,
+    object.x - object.width / 2,
+    object.x + object.width / 2,
+  ); // finds the side of the object that is closest to the player (left or right)
+  const nearestY = constrain(
+    player.pos.y,
+    object.y - object.height / 2,
+    object.y + object.height / 2,
+  ); // finds the side of the object that is closest to the player (top or bottom)
+
+  return (
+    dist(player.pos.x, player.pos.y, nearestX, nearestY) <= player.size / 2
+  ); // Returns whether the distance between the player and the closests points of the object is within the player's "body"
+}
+
+/***
+ * This function deals damage to the player when an attack collides with them
+ */
+function triggerAttackCollision(attack) {
+  if (checkCollision(attack)) {
+    takeDamage(); // Take damage if the player is not invincible
+  }
+}
 
 /***
  * This function will populate the arrays of the associated ability that will be reused later
