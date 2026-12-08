@@ -12,9 +12,10 @@ let maxX = 1000;
 let maxY = 1000;
 
 // Images
+let lives = 3;
 let heartImages = []; // Array of the different heart images
-let currentSprite = undefined; // Current Player Sprite (Red Heart Image)
-let lives = 3; // Lives left
+let skillIcons = []; // Array of skill icons
+let controlIcons = []; // Array of control button icons (mouse, space, R)
 
 // Time
 let timer = 60; // Time being kept track of
@@ -230,9 +231,35 @@ async function setup() {
   // Setup the sprites
   let heartPic = await loadImage("assets/images/Heart_0.png");
   let heartPic2 = await loadImage("assets/images/Heart_1.png");
+  let skillIcon1 = await loadImage("assets/images/Icon_Heal.png");
+  let skillIcon2 = await loadImage("assets/images/Icon_Shoot.png");
+  let skillIcon3 = await loadImage("assets/images/Icon_Wall.png");
+  let skillIcon4 = await loadImage("assets/images/Icon_Barrier.png");
+  let reloadIcon = await loadImage("assets/images/Icon_Reload.png");
+  let leftMouseIcon = await loadImage("assets/images/Icon_Mouse_Left.png");
+  let middleMouseIcon = await loadImage("assets/images/Icon_Mouse_Middle.png");
+  let rightMouseIcon = await loadImage("assets/images/Icon_Mouse_Right.png");
+  let spaceIcon = await loadImage("assets/images/Icon_Space.png");
+  let rIcon = await loadImage("assets/images/Icon_R.png");
+
+  // Store the sprites into arrays
   heartImages.push(heartPic);
   heartImages.push(heartPic2);
   currentSprite = heartImages[0];
+
+  // All the big skill icons
+  skillIcons.push(skillIcon1);
+  skillIcons.push(skillIcon2);
+  skillIcons.push(skillIcon3);
+  skillIcons.push(skillIcon4);
+  skillIcons.push(reloadIcon);
+
+  // All the control icons
+  controlIcons.push(leftMouseIcon);
+  controlIcons.push(middleMouseIcon);
+  controlIcons.push(rightMouseIcon);
+  controlIcons.push(spaceIcon);
+  controlIcons.push(rIcon);
 
   // Initialize Player
   player.pos = createVector(maxX / 2, maxY / 2);
@@ -567,12 +594,6 @@ function drawHeader() {
   rect(header.x, header.y, header.width, header.height);
   rect(bottomHeader.x, bottomHeader.y, bottomHeader.width, bottomHeader.height);
   pop();
-
-  // Spawn Hearts based on the amount of lives left
-  let increment = 50; // Increment the amount of space between each heart
-  for (let i = 0; i < lives; i++) {
-    image(heartImages[0], 50 + i * increment, 50, 50, 50);
-  }
 
   drawResources();
 
