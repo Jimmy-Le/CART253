@@ -226,7 +226,7 @@ let abilityList = [basicHeal, syringeToss, wallAbility, barrierField];
 
 //#endregion
 
-//#region Base P5js
+//#region Setup & Draw
 /**
  * Create the canvas
  */
@@ -283,6 +283,8 @@ async function setup() {
   // Initialize Player
   player.pos = createVector(maxX / 2, maxY / 2);
 
+  // Setup the abilities
+
   // Setup the attack patterns
   setupLines();
   setupBalls();
@@ -334,6 +336,7 @@ function draw() {
 
 // ---------------------------------------------- Player Functions -------------------------------------
 
+//#region Player Actions
 /***
  * This function handles the movement input for players
  */
@@ -389,6 +392,18 @@ function takeDamage(damage = 1) {
   }
 }
 
+//#region Player Abilities
+
+/***
+ * This function will setup the abilities of the player
+ */
+function setupAbilities() {
+  populateAbilityArray(basicAttack, bulletTracker);
+  populateAbilityArray(syringeToss, syringeTracker);
+  populateAbilityArray(wallAbility, wallsDeployed);
+}
+
+//#endregion
 // ---------------------------------- Line Attack --------------------------------
 
 /***
@@ -415,6 +430,8 @@ function setupLines() {
     lineAttacks.push(newLine); // Push each new line into the lineAttacks Array
   }
 }
+
+function shootBasicAttack() {}
 
 /***
  * This function snapshots the players current position and stores them in the lines.
@@ -760,3 +777,18 @@ function restartGame() {
   // Reset Game state
   isGameOver = false;
 }
+
+//#region Helper Functions
+
+/***
+ * This function will populate the arrays of the associated ability that will be reused later
+ */
+function populateAbilityArray(ability, abilityArray) {
+  // Setup the array of premade instances that we will loop through later
+  for (let i = 0; i < ability.maxInstance; i++) {
+    let newInstance = { ...ability };
+    abilityArray.push(newInstance);
+  }
+}
+
+//#endregion
