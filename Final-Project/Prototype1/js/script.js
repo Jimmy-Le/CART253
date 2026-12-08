@@ -22,7 +22,7 @@ let syringeSprite = undefined;
 // Time
 let timer = 60; // Time being kept track of
 let startTime; // Initial time, used to subtract from the timer
-let timeLimit = 3; // 120 seconds, the inital time to survive
+let timeLimit = 30; // 120 seconds, the inital time to survive
 let lastTriggerSecond = -1; // The time to keep track of so that the functions don't trigger multiple time within a single second
 
 // Game States
@@ -109,21 +109,26 @@ let player = {
   healBoost: 1.0,
   xDirection: 1,
   yDirection: 0,
+  baseHP: 100,
   maxHP: 100,
   hp: 100,
+  baseMP: 5,
   maxMP: 5,
   mp: 5,
   exp: 0,
   expToNextLevel: 20,
   hpPerLvl: 20,
   mpPerLvl: 1,
-  expPerLvl: 5,
+  expPerLvl: 20,
+
   atkPerLvl: 2,
 };
 
 // Boss Object
 let boss = {
   lvl: 1,
+  baseHP: 100,
+  maxHP: 100,
   hp: 100,
   atk: 10,
   atkPerLvl: 5,
@@ -140,7 +145,7 @@ let bulletTracker = []; // This will hold and cycle through the projectiles of t
 let currentBullet = 0;
 let basicAttack = {
   base: 1,
-  scaling: 0.2,
+  scaling: 0.1,
   cd: 0,
   cost: 0,
   x: 0, // We will spawn it in at the players position
@@ -148,7 +153,7 @@ let basicAttack = {
   h: 30,
   w: 30,
   speed: 4,
-  interval: 500,
+  interval: 750,
   enabled: false,
   maxInstance: 10,
   internalTime: 0,
@@ -390,12 +395,12 @@ function takeDamage(damage = 1) {
   // If the player is not invincible, take damage
   if (!player.isInvincible) {
     player.isInvincible = true; // Set the player to invincible
-    lives -= damage;
+    player.hp -= damage;
 
     currentSprite = playerSprites[1]; // Set the player sprite to the yellow heart
 
     // If the player runs out of lives, set the isGameOver flag to true and immediately return
-    if (lives <= 0) {
+    if (player.hp <= 0) {
       isGameOver = true;
       return;
     }
@@ -419,11 +424,15 @@ function setupAbilities() {
 }
 
 function dealDamage(attack) {
-  let damage = (attack.base + player.atk * attack.scaling) * player.dmgBoost;
+  let damage =
+    (attack.base +
+      (player.atk + player.atkPerLvl * player.lvl) * attack.scaling) *
+    player.dmgBoost;
   boss.hp -= damage;
 
   if (boss.hp <= 0) {
-    isGameOver = true;
+    bossReward();
+    levelUpBoss();
   }
 }
 
@@ -433,7 +442,6 @@ function shootBasicAttack() {
     bulletTracker.push(newBullet);
     basicAttack.internalTime = millis();
   }
-  console.log(bulletTracker);
   for (let i = bulletTracker.length - 1; i >= 0; i--) {
     let bullet = bulletTracker[i];
 
@@ -800,9 +808,28 @@ function restartGame() {
   // Reset Game state
   isGameOver = false;
 }
+//#region Game Systems
+
+function bossReward() {
+  player.exp += 10 * boss.lvl;
+}
+
+function levelUpBoss() {
+  boss.lvl++;
+  boss.maxHP = boss.baseHP + boss.hpPerLvl * boss.lvl;
+  boss.hp = boss.maxHP;
+}
+
+function levelUpPlayer() {
+  player.lvl++;
+  player.maxHP = player.baseHP + player.hpPerLvl * player.lvl;
+  player.maxMP = player.baseMP + player.mpPerLvl * player.lvl;
+  player.expToNextLevel = player.expToNextLevel + player.expPerLvl * player.lvl;
+}
+
+//#endregion
 
 //#region Helper Functions
-
 /***
  * This function checks if an object (with a width and height) intersects with a player
  */
@@ -828,7 +855,7 @@ function checkCollision(object) {
  */
 function triggerAttackCollision(attack) {
   if (checkCollision(attack)) {
-    takeDamage(); // Take damage if the player is not invincible
+    takeDamage(boss.atk + boss.atkPerLvl * boss.lvl); // Take damage if the player is not invincible
   }
 }
 
