@@ -35,6 +35,9 @@ let ballAttacks = []; // Array of balls for the ball attack
 let baseLineSize = 2; // the base size of a line indicator
 let growLineSize = 30; // The size that the lines grow to during the attack
 
+// Other Game Parameters
+let hpThresholdBonus = 0.25; // The amount of hp % that the player will get a bonus when healing
+
 //#endregion
 
 //#region UI Objects
@@ -694,11 +697,20 @@ function drawResources() {
 
   // Values
   push();
-  fill("#f03d3d");
+  if (player.hp / player.maxHP <= hpThresholdBonus) {
+    fill("#ff50d3");
+  } else {
+    fill("#f03d3d");
+  }
   textAlign(RIGHT);
   textSize(20);
   text(player.hp + " / " + player.maxHP, 250, maxY - 100);
-  fill("#5353aa");
+
+  if (player.mp === 0) {
+    fill("#565064");
+  } else {
+    fill("#5353aa");
+  }
   text(player.mp + " / " + player.maxMP, 250, maxY - 70);
   fill("#f5f573");
   text(player.exp + " / " + player.expToNextLevel, 250, maxY - 40);
