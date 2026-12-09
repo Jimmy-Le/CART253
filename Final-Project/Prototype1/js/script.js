@@ -265,7 +265,7 @@ let abilityList = [basicHeal, syringeToss, wallAbility, barrierField];
  * Create the canvas
  */
 async function setup() {
-  createCanvas(maxX, maxY);
+  let canvas = createCanvas(maxX, maxY);
 
   // Set the starting time
   startTime = millis();
@@ -330,6 +330,9 @@ async function setup() {
   // Setup the attack patterns
   setupLines();
   setupBalls();
+
+  // Disable the rightclick
+  canvas.elt.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
 /**
@@ -365,6 +368,7 @@ function draw() {
     drawBallAttack();
     shootBasicAttack();
     moveSyringe();
+    loadWalls();
   }
 
   // Draw out the UI
@@ -483,6 +487,40 @@ function shootBasicAttack() {
       bulletTracker.splice(i, 1);
     }
   }
+}
+
+function placeWall() {
+  if (
+    millis() - wallsDeployed[currentWall].internalTime >
+    wallsDeployed[currentWall].interval
+  ) {
+    wallsDeployed[currentWall].x = random(0, maxX);
+    wallsDeployed[currentWall].y = random(
+      header.y + header.height,
+      bottomHeader.y,
+    );
+    wallsDeployed[currentWall].enabled = true;
+    currentWall++;
+    currentWall = (currentWall + wallsDeployed.length) % wallsDeployed.length;
+    wallsDeployed[currentWall].internalTime = millis();
+  }
+}
+
+function loadWalls() {
+  wallsDeployed.forEach((wall) => {
+    if (wall.enabled) {
+      push();
+      noFill();
+      stroke("#00eeff");
+      rect(wall.x, wall.y, wall.w, wall.h);
+      pop();
+
+      if (checkCollisionPlus(wall)) {
+        healPlayer(wall);
+        wall.enabled = false;
+      }
+    }
+  });
 }
 
 function shootSyringeAttack(direction) {
@@ -895,7 +933,12 @@ function drawResources() {
  * This function is one of the event handlers that is called when the mouse is pressed.
  * If the mouse is pressed and the mouse is over the reset or toggle button, do the appropriate action
  */
-function mousePressed() {
+function mousePressed(event) {
+  if (mouseButton.right) {
+    console.log("hi");
+    placeWall();
+  }
+
   if (
     mouseX >= player.pos.x &&
     mouseX <= player.pos.x + player.w &&
@@ -946,6 +989,7 @@ function restartGame() {
 
   // Reset ability
   bulletTracker = [];
+  syringeTracker = [];
 
   // Reset Game state
   isGameOver = false;
@@ -974,6 +1018,7 @@ function levelUpPlayer() {
   player.lvl++;
   player.maxHP = player.baseHP + player.hpPerLvl * player.lvl;
   player.maxMP = player.baseMP + player.mpPerLvl * player.lvl;
+  player.mp += player.mpPerLvl * player.lvl;
   player.expToNextLevel = player.expToNextLevel + player.expPerLvl * player.lvl;
 }
 
@@ -1037,10 +1082,11 @@ function triggerAttackCollision(attack) {
 
 /***
  * This function will populate the arrays of the associated ability that will be reused later
+ * REMEMBER IT IS INCLUSIVE TO THE MAX INSTANCE
  */
 function populateAbilityArray(ability, abilityArray) {
   // Setup the array of premade instances that we will loop through later
-  for (let i = 0; i < ability.maxInstance; i++) {
+  for (let i = 0; i <= ability.maxInstance; i++) {
     let newInstance = { ...ability };
     abilityArray.push(newInstance);
   }
