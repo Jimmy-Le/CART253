@@ -220,15 +220,15 @@ let syringeTracker = []; // This will hold and cycle through the projectiles of 
 let currentSyringe = 0;
 let syringeToss = {
   base: 20,
-  scaling: 2,
+  scaling: 0.5,
   cd: 0.5,
   cost: 0,
   x: 0, // We will spawn it in at the x mouse position
   y: -100, // We will spawn from the headers (flip based on mouse scroll up or down)
-  h: 10,
-  w: 10,
+  h: 30,
+  w: 30,
   speed: 3,
-  interval: 100,
+  interval: 500,
   enabled: false,
   maxInstance: -1,
   internalTime: 0,
@@ -364,6 +364,7 @@ function draw() {
     drawLineAttack();
     drawBallAttack();
     shootBasicAttack();
+    moveSyringe();
   }
 
   // Draw out the UI
@@ -480,6 +481,38 @@ function shootBasicAttack() {
     if (bullet.y < header.y) {
       dealDamage(bullet);
       bulletTracker.splice(i, 1);
+    }
+  }
+}
+
+function shootSyringeAttack(direction) {
+  if (millis() - syringeToss.internalTime > syringeToss.interval) {
+    let newBullet = {
+      ...syringeToss,
+      x: mouseX,
+      y: direction === 1 ? maxY : 0,
+    };
+    syringeTracker.push(newBullet);
+    syringeToss.internalTime = millis();
+  }
+}
+
+function moveSyringe() {
+  for (let i = syringeTracker.length - 1; i >= 0; i--) {
+    let bullet = syringeTracker[i];
+
+    bullet.y += bullet.speed * bullet.dirY;
+
+    image(syringeSprite, bullet.x, bullet.y, bullet.w, bullet.h);
+
+    // Delete the bullet if it goes out of bounds
+    if (bullet.y < header.y || bullet.y > maxY) {
+      syringeTracker.splice(i, 1);
+    }
+
+    if (checkCollisionPlus(bullet)) {
+      healPlayer(bullet);
+      syringeTracker.splice(i, 1);
     }
   }
 }
@@ -885,6 +918,14 @@ function mousePressed() {
   }
 }
 
+function mouseWheel(event) {
+  if (event.delta > 0) {
+    shootSyringeAttack(-1);
+  } else if (event.delta < 0) {
+    shootSyringeAttack(1);
+  }
+}
+
 /***
  * This function will restart the game
  */
@@ -955,6 +996,28 @@ function checkCollision(object) {
     player.pos.y,
     object.y - object.height / 2,
     object.y + object.height / 2,
+  ); // finds the side of the object that is closest to the player (top or bottom)
+
+  return (
+    dist(player.pos.x, player.pos.y, nearestX, nearestY) <= player.size / 2
+  ); // Returns whether the distance between the player and the closests points of the object is within the player's "body"
+}
+
+//#region Helper Functions
+/***
+ * This function checks if an object (with a width and height) intersects with a player
+ * Yeah sometimes i use width and sometimes i use w. so this one is for w
+ */
+function checkCollisionPlus(object) {
+  const nearestX = constrain(
+    player.pos.x,
+    object.x - object.w / 2,
+    object.x + object.w / 2,
+  ); // finds the side of the object that is closest to the player (left or right)
+  const nearestY = constrain(
+    player.pos.y,
+    object.y - object.h / 2,
+    object.y + object.h / 2,
   ); // finds the side of the object that is closest to the player (top or bottom)
 
   return (
