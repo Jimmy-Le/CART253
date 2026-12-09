@@ -20,9 +20,9 @@ let knifeSprite = undefined;
 let syringeSprite = undefined;
 
 // Time
-let timer = 60; // Time being kept track of
+let timer = 999; // Time being kept track of
 let startTime; // Initial time, used to subtract from the timer
-let timeLimit = 30; // 120 seconds, the inital time to survive
+let timeLimit = 999; // 120 seconds, the inital time to survive
 let lastTriggerSecond = -1; // The time to keep track of so that the functions don't trigger multiple time within a single second
 
 // Game States
@@ -145,7 +145,7 @@ let bulletTracker = []; // This will hold and cycle through the projectiles of t
 let currentBullet = 0;
 let basicAttack = {
   base: 1,
-  scaling: 0.1,
+  scaling: 0.5,
   cd: 0,
   cost: 0,
   x: 0, // We will spawn it in at the players position
@@ -153,7 +153,7 @@ let basicAttack = {
   h: 30,
   w: 30,
   speed: 4,
-  interval: 750,
+  interval: 500,
   enabled: false,
   maxInstance: 10,
   internalTime: 0,
@@ -202,7 +202,7 @@ let wallAbility = {
 };
 
 // This ability will send a projectile from one of the border of the screen. If it touches the player, heals them
-let syringeTracker = []; // This will hold and cycle through the projectiles of the player (max 10)
+let syringeTracker = []; // This will hold and cycle through the projectiles of the player
 let currentSyringe = 0;
 let syringeToss = {
   base: 20,
@@ -216,7 +216,7 @@ let syringeToss = {
   speed: 3,
   interval: 0,
   enabled: false,
-  maxInstance: 10,
+  maxInstance: -1,
   internalTime: 0,
   dirX: 0,
   dirY: -1,
@@ -322,7 +322,7 @@ function draw() {
     timer = Math.floor(timeLimit - (millis() - startTime) / 1000);
   } else {
     isGameOver = true;
-    isWin = lives > 0;
+    isWin = player.hp > 0;
   }
 
   // Draw the player
@@ -344,8 +344,8 @@ function draw() {
 
   // If the game is not over, draw the lines from the line attack
   if (!isGameOver) {
-    // drawLineAttack();
-    // drawBallAttack();
+    drawLineAttack();
+    drawBallAttack();
     shootBasicAttack();
   }
 
@@ -434,6 +434,8 @@ function dealDamage(attack) {
     bossReward();
     levelUpBoss();
   }
+
+  console.log(damage);
 }
 
 function shootBasicAttack() {
@@ -454,6 +456,35 @@ function shootBasicAttack() {
       bulletTracker.splice(i, 1);
     }
   }
+}
+
+function useBasicHeal() {
+  if (millis() - basicHeal.internalTime > basicHeal.interval) {
+    healPlayer(basicHeal);
+    basicHeal.internalTime = millis();
+  }
+}
+
+function lowHPBuffs() {
+  let isLowHP = player.hp / player.maxHP <= hpThresholdBonus;
+  player.dmgBoost = isLowHP ? 2 : 1;
+  player.healBoost = isLowHP ? 2 : 1;
+}
+
+function healPlayer(ability) {
+  let isLowHP = player.hp / player.maxHP <= hpThresholdBonus;
+
+  if (isLowHP) {
+    addExp(2);
+  }
+
+  player.hp +=
+    (ability.base +
+      (player.atk + player.atkPerLvl * player.lvl) * ability.scaling) *
+    player.healBoost;
+
+  player.hp = constrain(player.hp, 0, player.maxHP);
+  a;
 }
 
 //#endregion
@@ -752,7 +783,7 @@ function drawResources() {
   }
   textAlign(RIGHT);
   textSize(20);
-  text(player.hp + " / " + player.maxHP, 250, maxY - 100);
+  text(int(player.hp) + " / " + int(player.maxHP), 250, maxY - 100);
 
   if (player.mp === 0) {
     fill("#565064");
@@ -761,7 +792,7 @@ function drawResources() {
   }
   text(player.mp + " / " + player.maxMP, 250, maxY - 70);
   fill("#f5f573");
-  text(player.exp + " / " + player.expToNextLevel, 250, maxY - 40);
+  text(int(player.exp) + " / " + int(player.expToNextLevel), 250, maxY - 40);
   pop();
 }
 
@@ -773,6 +804,16 @@ function drawResources() {
  * If the mouse is pressed and the mouse is over the reset or toggle button, do the appropriate action
  */
 function mousePressed() {
+  if (
+    mouseX >= player.pos.x &&
+    mouseX <= player.pos.x + player.w &&
+    mouseY >= player.pos.y &&
+    mouseY <= player.pos.y + player.h &&
+    !isGameOver
+  ) {
+    useBasicHeal();
+  }
+
   // Reset the canvas by turning the background black
   if (
     mouseX >= restart.x - restart.width / 2 &&
@@ -811,7 +852,15 @@ function restartGame() {
 //#region Game Systems
 
 function bossReward() {
-  player.exp += 10 * boss.lvl;
+  addExp(10 * boss.lvl);
+}
+
+function addExp(exp) {
+  player.exp += exp;
+
+  while (player.exp >= player.expToNextLevel) {
+    levelUpPlayer();
+  }
 }
 
 function levelUpBoss() {
