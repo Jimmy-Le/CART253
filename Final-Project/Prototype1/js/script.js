@@ -584,6 +584,11 @@ function healPlayer(ability) {
     addExp(2);
   }
 
+  // At lvl 3, overhealing will deal damage equals to half the healing received
+  if (player.lvl >= 3 && player.hp >= player.maxHP) {
+    dealDamage(ability);
+  }
+
   player.hp +=
     (ability.base +
       (player.atk + player.atkPerLvl * player.lvl) * ability.scaling) *
