@@ -30,6 +30,7 @@ let lastTriggerSecond = -1; // The time to keep track of so that the functions d
 // Game States
 let isGameOver = false; // The current Game State
 let isWin = false; // Did the player win or lose
+let maxBossLvl = 7;
 
 // Attack Patterns
 let lineAttacks = []; // Array of lines for the Line Attack
@@ -582,7 +583,10 @@ function deployBarrier() {
     millis() - barrierField.internalTime > barrierField.interval &&
     player.mp >= barrierField.cost
   ) {
-    player.mp -= barrierField.cost;
+    if (!barrierField.enabled) {
+      player.mp -= barrierField.cost;
+    }
+    // player.mp -= barrierField.cost;
     barrierField.x = player.pos.x;
     barrierField.y = player.pos.y;
     barrierField.enabled = true;
@@ -1090,9 +1094,14 @@ function addExp(exp) {
 }
 
 function levelUpBoss() {
-  boss.lvl++;
-  boss.maxHP = boss.baseHP + boss.hpPerLvl * boss.lvl;
-  boss.hp = boss.maxHP;
+  if (boss.lvl <= maxBossLvl) {
+    boss.lvl++;
+    boss.maxHP = boss.baseHP + boss.hpPerLvl * boss.lvl;
+    boss.hp = boss.maxHP;
+  } else {
+    isGameOver = true;
+    isWin = true;
+  }
 }
 
 function levelUpPlayer() {
