@@ -16,6 +16,7 @@ let lives = 3;
 let playerSprites = []; // Array of the different heart images
 let skillIcons = []; // Array of skill icons
 let controlIcons = []; // Array of control button icons (mouse, space, R)
+let abilityCooldowns = [];
 let knifeSprite = undefined;
 let syringeSprite = undefined;
 
@@ -92,6 +93,17 @@ let restart = {
   color: "#FFFFFF",
 };
 
+// Ability Cooldown
+let abilityCooldownTemplate = {
+  x: 0,
+  y: 0,
+  size: 50,
+  height: 50,
+  width: 50,
+  color: "#FFFFFF00",
+  activeColor: "#FFFFFF00",
+  inactiveColor: "#9b3946a6",
+};
 //#endregion
 
 //#region Characters Object
@@ -172,7 +184,7 @@ let basicHeal = {
   h: 10,
   w: 10,
   speed: 0,
-  interval: 0.25,
+  interval: 250,
   enabled: true,
   maxInstance: -1,
   internalTime: 0,
@@ -193,7 +205,7 @@ let wallAbility = {
   h: 10,
   w: 30,
   speed: 0,
-  interval: 1, // This is the internal cooldown of the wall, aka, if the player
+  interval: 500, // This is the internal cooldown of the wall, aka, if the player
   enabled: false,
   maxInstance: 5,
   internalTime: 0,
@@ -214,7 +226,7 @@ let syringeToss = {
   h: 10,
   w: 10,
   speed: 3,
-  interval: 0,
+  interval: 100,
   enabled: false,
   maxInstance: -1,
   internalTime: 0,
@@ -233,7 +245,7 @@ let barrierField = {
   h: 50,
   w: 50,
   speed: 0,
-  interval: 0,
+  interval: 100,
   enabled: false,
   maxInstance: 1,
   internalTime: 0,
@@ -299,6 +311,14 @@ async function setup() {
   controlIcons.push(rightMouseIcon);
   controlIcons.push(spaceIcon);
   controlIcons.push(rIcon);
+
+  // Add Cooldown "Icons"
+  skillIcons.forEach((element, index) => {
+    let newCooldown = { ...abilityCooldownTemplate };
+    abilityCooldowns.push(newCooldown);
+  });
+
+  abilityCooldowns.push(abilityCooldownTemplate);
 
   // Initialize Player
   player.pos = createVector(maxX / 2, maxY / 2);
@@ -484,7 +504,6 @@ function healPlayer(ability) {
     player.healBoost;
 
   player.hp = constrain(player.hp, 0, player.maxHP);
-  a;
 }
 
 //#endregion
@@ -732,8 +751,31 @@ function drawIcons() {
     image(element, maxX / 2 - 100 + 75 * index, maxY - 25, 50, 25);
   });
 
-  // Label for skills
+  abilityCooldowns.forEach((element, index) => {
+    element.x = maxX / 2 - 100 + 75 * index;
+    element.y = maxY - 75;
 
+    if (index < abilityList.length) {
+      element.color =
+        millis() - abilityList[index].internalTime > abilityList[index].interval
+          ? element.activeColor
+          : element.inactiveColor;
+
+      console.log(
+        millis() - abilityList[index].internalTime >
+          abilityList[index].interval,
+        element.color,
+      );
+    }
+
+    push();
+    fill(element.color);
+    rect(element.x, element.y, element.size);
+
+    pop();
+  });
+
+  // Label for skills
   abilityList.forEach((currentAbility, index) => {
     push();
     fill("#5353aa");
@@ -811,6 +853,7 @@ function mousePressed() {
     mouseY <= player.pos.y + player.h &&
     !isGameOver
   ) {
+    ellipse(player.pos.x, player.pos.y, 30);
     useBasicHeal();
   }
 
@@ -839,7 +882,7 @@ function restartGame() {
   isGameOver = false;
 
   // Reset Player stats
-  lives = 3;
+  resetPlayer();
   player.isInvincible = false;
   player.currentSprite = playerSprites[0];
 
@@ -874,6 +917,10 @@ function levelUpPlayer() {
   player.maxHP = player.baseHP + player.hpPerLvl * player.lvl;
   player.maxMP = player.baseMP + player.mpPerLvl * player.lvl;
   player.expToNextLevel = player.expToNextLevel + player.expPerLvl * player.lvl;
+}
+
+function resetPlayer() {
+  player.hp = player.maxHP;
 }
 
 //#endregion
