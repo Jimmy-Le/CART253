@@ -43,6 +43,10 @@ let growLineSize = 30; // The size that the lines grow to during the attack
 // Other Game Parameters
 let hpThresholdBonus = 0.25; // The amount of hp % that the player will get a bonus when healing
 
+// Audio
+let backgroundMusic = undefined;
+let isMusicPlaying = false;
+
 //#endregion
 
 //#region UI Objects
@@ -339,6 +343,10 @@ async function setup() {
   setupLines();
   setupBalls();
 
+  // Setup music
+  backgroundMusic = await loadSound("assets/sounds/gameSong.wav");
+  backgroundMusic.amp(0.3);
+
   // Disable the rightclick
   canvas.elt.addEventListener("contextmenu", (e) => e.preventDefault());
 }
@@ -372,7 +380,9 @@ function draw() {
 
   // If the game is not over, draw the lines from the line attack
   if (!isGameOver) {
-    drawLineAttack();
+    if (boss.lvl >= 2) {
+      drawLineAttack();
+    }
     drawBallAttack();
     shootBasicAttack();
     moveSyringe();
@@ -1037,6 +1047,13 @@ function keyPressed() {
     reload();
   } else if (key === " ") {
     deployBarrier();
+  }
+
+  if (!isMusicPlaying && backgroundMusic) {
+    userStartAudio();
+    backgroundMusic.loop(); // Loops continuously until stopped
+    backgroundMusic.start();
+    isMusicPlaying = true;
   }
 }
 
