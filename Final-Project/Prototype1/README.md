@@ -1,14 +1,14 @@
-# Overtale
+# Bunny & Blade
 
 Jimmy Le
 
-[View this project online](https://jimmy-le.github.io/CART253/Assignment6/Prototype1/index.html)
+[View this project online](https://jimmy-le.github.io/CART253/Final-Project/Prototype1/index.html)
 
 ## Description
 
-This is a game where you must avoid the attacks and survive to win!
+This is a game where you heal, survive and defeat an endless hoard of bosses
 
-![Overtale](./assets/images/image.png)
+![Bunny & Blade](./assets/images/image.png)
 
 ## Attribution
 
