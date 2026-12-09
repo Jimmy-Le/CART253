@@ -146,6 +146,8 @@ let boss = {
   atkPerLvl: 5,
   hpPerLvl: 100,
   attacks: [],
+  hpThresholdHit: false,
+  hpThreshold: 0.5,
 };
 
 //#endregion
@@ -341,8 +343,8 @@ function draw() {
   if (timer >= 0 && !isGameOver) {
     timer = Math.floor(timeLimit - (millis() - startTime) / 1000);
   } else {
-    isGameOver = true;
-    isWin = player.hp > 0;
+    timer = timeLimit; // reset the timer
+    // isWin = player.hp > 0;
   }
 
   // Draw the player
@@ -352,12 +354,7 @@ function draw() {
   movePlayer();
 
   // Initiate the line attack every 2 seconds while the game is not over, and make sure that it triggers once in that second
-  if (
-    !isGameOver &&
-    timer % 2 === 0 &&
-    timer !== 0 &&
-    lastTriggerSecond !== timer
-  ) {
+  if (!isGameOver && timer % 2 === 0 && lastTriggerSecond !== timer) {
     initiateLineAttack(); // Snapshot the players position and initialize the lines attributes
     lastTriggerSecond = timer; // Make sure that it only calls the function once during that second (instead of 60 times or # of frames)
   }
@@ -443,12 +440,21 @@ function setupAbilities() {
   populateAbilityArray(wallAbility, wallsDeployed);
 }
 
+/***
+ * This function will deal damage to the boss
+ */
 function dealDamage(attack) {
   let damage =
     (attack.base +
       (player.atk + player.atkPerLvl * player.lvl) * attack.scaling) *
     player.dmgBoost;
   boss.hp -= damage;
+
+  if (!boss.hpThresholdHit && boss.hp / boss.maxHP <= boss.hpThreshold) {
+    boss.hpThresholdHit = true;
+
+    addExp(10 * boss.lvl);
+  }
 
   if (boss.hp <= 0) {
     bossReward();
@@ -707,11 +713,21 @@ function drawHeader() {
   drawResources();
   drawIcons();
 
-  // Timer Text
   push();
-  fill(timerText.color);
+  fill("#ff000d");
   textSize(timerText.size);
-  text("Time Left: " + timer, timerText.x, timerText.y);
+  text("Lvl: " + int(boss.lvl), 70, 50);
+  pop();
+
+  // Boss HP Text
+  push();
+  fill(boss.hp / boss.maxHP <= boss.hpThreshold ? "#FF0000" : "#FFFFFF");
+  textSize(timerText.size);
+  text(
+    "BOSS HP: " + int(boss.hp) + " / " + int(boss.maxHP),
+    timerText.x,
+    timerText.y,
+  );
   pop();
 
   // Game State Text
@@ -760,12 +776,6 @@ function drawIcons() {
         millis() - abilityList[index].internalTime > abilityList[index].interval
           ? element.activeColor
           : element.inactiveColor;
-
-      console.log(
-        millis() - abilityList[index].internalTime >
-          abilityList[index].interval,
-        element.color,
-      );
     }
 
     push();
@@ -835,6 +845,12 @@ function drawResources() {
   text(player.mp + " / " + player.maxMP, 250, maxY - 70);
   fill("#f5f573");
   text(int(player.exp) + " / " + int(player.expToNextLevel), 250, maxY - 40);
+  pop();
+
+  push();
+  fill("#f5f573");
+  textSize(timerText.size);
+  text("Lvl: " + int(player.lvl), maxX - 100, maxY - 60);
   pop();
 }
 
