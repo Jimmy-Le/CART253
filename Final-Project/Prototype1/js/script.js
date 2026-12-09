@@ -490,7 +490,8 @@ function shootSyringeAttack(direction) {
     let newBullet = {
       ...syringeToss,
       x: mouseX,
-      y: direction === 1 ? maxY : 0,
+      y: direction === -1 ? bottomHeader.height - syringeToss.h : maxY,
+      dirY: -direction,
     };
     syringeTracker.push(newBullet);
     syringeToss.internalTime = millis();
