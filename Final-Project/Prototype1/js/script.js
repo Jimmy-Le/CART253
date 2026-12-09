@@ -19,6 +19,7 @@ let controlIcons = []; // Array of control button icons (mouse, space, R)
 let abilityCooldowns = [];
 let knifeSprite = undefined;
 let syringeSprite = undefined;
+let badBunnySprite = undefined;
 
 // Time
 let timer = 999; // Time being kept track of
@@ -132,7 +133,7 @@ let player = {
   hpPerLvl: 20,
   mpPerLvl: 1,
   expPerLvl: 20,
-
+  damageTaken: 1,
   atkPerLvl: 2,
 };
 
@@ -148,6 +149,9 @@ let boss = {
   attacks: [],
   hpThresholdHit: false,
   hpThreshold: 0.5,
+  dmgBoost: 1,
+  x: 0,
+  y: 50,
 };
 
 //#endregion
@@ -246,8 +250,9 @@ let barrierField = {
   y: 0,
   h: 50,
   w: 50,
+  size: 150,
   speed: 0,
-  interval: 100,
+  interval: 2000,
   enabled: false,
   maxInstance: 1,
   internalTime: 0,
@@ -281,8 +286,10 @@ async function setup() {
   // Setup the sprites
   let bunnyAnim = await loadImage("assets/images/Bunny_Anim.gif");
   let bunnyAnim2 = await loadImage("assets/images/Bunny_Anim_2.gif");
+
   knifeSprite = await loadImage("assets/images/Knife.gif");
   syringeSprite = await loadImage("assets/images/Projectile.gif");
+  badBunnySprite = await loadImage("assets/images/Bad_Bunny_Anim.gif");
 
   let skillIcon1 = await loadImage("assets/images/Icon_Heal.png");
   let skillIcon2 = await loadImage("assets/images/Icon_Shoot.png");
@@ -369,10 +376,12 @@ function draw() {
     shootBasicAttack();
     moveSyringe();
     loadWalls();
+    checkBarrier();
   }
 
   // Draw out the UI
   drawHeader();
+  drawBoss();
 }
 
 //#endregion
@@ -417,7 +426,7 @@ function takeDamage(damage = 1) {
   // If the player is not invincible, take damage
   if (!player.isInvincible) {
     player.isInvincible = true; // Set the player to invincible
-    player.hp -= damage;
+    player.hp -= damage * player.damageTaken;
 
     currentSprite = playerSprites[1]; // Set the player sprite to the yellow heart
 
@@ -457,7 +466,6 @@ function dealDamage(attack) {
 
   if (!boss.hpThresholdHit && boss.hp / boss.maxHP <= boss.hpThreshold) {
     boss.hpThresholdHit = true;
-
     addExp(10 * boss.lvl);
   }
 
@@ -465,8 +473,6 @@ function dealDamage(attack) {
     bossReward();
     levelUpBoss();
   }
-
-  console.log(damage);
 }
 
 function shootBasicAttack() {
@@ -571,6 +577,42 @@ function useBasicHeal() {
   }
 }
 
+function deployBarrier() {
+  if (
+    millis() - barrierField.internalTime > barrierField.interval &&
+    player.mp >= barrierField.cost
+  ) {
+    player.mp -= barrierField.cost;
+    barrierField.x = player.pos.x;
+    barrierField.y = player.pos.y;
+    barrierField.enabled = true;
+
+    barrierField.internalTime = millis();
+  }
+}
+
+function checkBarrier() {
+  if (barrierField.enabled) {
+    push();
+    fill("#ffff0048");
+    stroke("#FFFF00");
+
+    ellipse(
+      barrierField.x,
+      barrierField.y,
+      barrierField.size +
+        barrierField.scaling * (player.atk + player.atkPerLvl * player.lvl),
+      barrierField.size +
+        barrierField.scaling * (player.atk + player.atkPerLvl * player.lvl),
+    );
+
+    pop();
+    player.damageTaken = checkCollisionPlus(barrierField)
+      ? barrierField.base
+      : 1;
+  }
+}
+
 function lowHPBuffs() {
   let isLowHP = player.hp / player.maxHP <= hpThresholdBonus;
   player.dmgBoost = isLowHP ? 2 : 1;
@@ -581,7 +623,7 @@ function healPlayer(ability) {
   let isLowHP = player.hp / player.maxHP <= hpThresholdBonus;
 
   if (isLowHP) {
-    addExp(2);
+    addExp(5);
   }
 
   // At lvl 3, overhealing will deal damage equals to half the healing received
@@ -600,6 +642,12 @@ function healPlayer(ability) {
 //#endregion
 
 //#region Boss Attacks
+
+function drawBoss() {
+  boss.dmgBoost = boss.hpThresholdHit ? 1.5 : 1;
+  image(badBunnySprite, player.pos.x, boss.y, 60, 100);
+}
+
 // ---------------------------------- Line Attack --------------------------------
 
 /***
@@ -806,7 +854,7 @@ function drawHeader() {
 
   // Boss HP Text
   push();
-  fill(boss.hp / boss.maxHP <= boss.hpThreshold ? "#FF0000" : "#FFFFFF");
+  fill(boss.hp / boss.maxHP <= boss.hpThreshold ? "#eeff00" : "#FFFFFF");
   textSize(timerText.size);
   text(
     "BOSS HP: " + int(boss.hp) + " / " + int(boss.maxHP),
@@ -958,7 +1006,6 @@ function mousePressed(event) {
     mouseY <= player.pos.y + player.h &&
     !isGameOver
   ) {
-    ellipse(player.pos.x, player.pos.y, 30);
     useBasicHeal();
   }
   // Reset the canvas by turning the background black
@@ -981,6 +1028,24 @@ function mouseWheel(event) {
   }
 }
 
+function keyPressed() {
+  if (key === "r" || key === "R") {
+    reload();
+  } else if (key === " ") {
+    deployBarrier();
+  }
+}
+
+function reload() {
+  wallsDeployed.forEach((wall) => {
+    wall.enabled = false;
+  });
+
+  barrierField.enabled = false;
+
+  player.mp = player.maxMP;
+}
+
 /***
  * This function will restart the game
  */
@@ -998,9 +1063,14 @@ function restartGame() {
   player.isInvincible = false;
   player.currentSprite = playerSprites[0];
 
+  //Reset Boss
+  boss.hp = boss.maxHP;
+
   // Reset ability
   bulletTracker = [];
   syringeTracker = [];
+
+  reload();
 
   // Reset Game state
   isGameOver = false;
@@ -1035,6 +1105,7 @@ function levelUpPlayer() {
 
 function resetPlayer() {
   player.hp = player.maxHP;
+  player.mp = player.maxMP;
 }
 
 //#endregion
@@ -1087,7 +1158,7 @@ function checkCollisionPlus(object) {
  */
 function triggerAttackCollision(attack) {
   if (checkCollision(attack)) {
-    takeDamage(boss.atk + boss.atkPerLvl * boss.lvl); // Take damage if the player is not invincible
+    takeDamage((boss.atk + boss.atkPerLvl * boss.lvl) * boss.dmgBoost); // Take damage if the player is not invincible
   }
 }
 
