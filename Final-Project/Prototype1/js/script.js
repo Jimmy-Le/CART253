@@ -490,19 +490,26 @@ function shootBasicAttack() {
 }
 
 function placeWall() {
+  currentSelectedWall = wallsDeployed[currentWall];
+
   if (
-    millis() - wallsDeployed[currentWall].internalTime >
-    wallsDeployed[currentWall].interval
+    millis() - currentSelectedWall.internalTime >
+      currentSelectedWall.interval &&
+    player.mp >= currentSelectedWall.cost
   ) {
-    wallsDeployed[currentWall].x = random(0, maxX);
-    wallsDeployed[currentWall].y = random(
-      header.y + header.height,
-      bottomHeader.y,
+    currentSelectedWall.x = random(
+      0 + currentSelectedWall.w,
+      maxX - currentSelectedWall.w,
     );
-    wallsDeployed[currentWall].enabled = true;
+    currentSelectedWall.y = random(
+      header.y + header.height + currentSelectedWall.h + 100,
+      bottomHeader.y - currentSelectedWall.h - 100,
+    );
+    currentSelectedWall.enabled = true;
     currentWall++;
     currentWall = (currentWall + wallsDeployed.length) % wallsDeployed.length;
-    wallsDeployed[currentWall].internalTime = millis();
+    player.mp -= currentSelectedWall.cost;
+    currentSelectedWall.internalTime = millis();
   }
 }
 
@@ -518,6 +525,7 @@ function loadWalls() {
       if (checkCollisionPlus(wall)) {
         healPlayer(wall);
         wall.enabled = false;
+        player.mp += wall.cost;
       }
     }
   });
@@ -935,7 +943,6 @@ function drawResources() {
  */
 function mousePressed(event) {
   if (mouseButton.right) {
-    console.log("hi");
     placeWall();
   }
 
@@ -949,7 +956,6 @@ function mousePressed(event) {
     ellipse(player.pos.x, player.pos.y, 30);
     useBasicHeal();
   }
-
   // Reset the canvas by turning the background black
   if (
     mouseX >= restart.x - restart.width / 2 &&
